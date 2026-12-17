@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Documentation technique du déploiement de GLPI sur Debian - BTS SIO SLAM, compétence C7.">
+    <title>Déploiement GLPI - Arthur Ranchin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <p><a href="index.html">AR.</a></p>
+    <nav aria-label="Navigation principale">
+        <ul>
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="parcours.html">Parcours</a></li>
+            <li><a href="index.html#competences">Compétences</a></li>
+            <li><a href="index.html#e5">E5</a></li>
+            <li><a href="projets.html">Projets</a></li>
+            <li><a href="index.html#contact">Contact</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main>
+    <div class="page-header">
+        <p class="eyebrow">Portfolio / BTS SIO SLAM / Documentation</p>
+        <h1>Déploiement d'un serveur GLPI</h1>
+        <p class="lead">
+            Installation, configuration et administration d'une solution
+            de gestion des services informatiques sur Debian.
+        </p>
+        <span class="tag">Compétence C7 – RNCP BTS SIO</span>
+        <span class="tag">Administration système</span>
+        <span class="tag">GLPI</span>
+    </div>
+
+    <section>
+        <h2>1. Présentation du projet</h2>
+        <p>
+            Dans le cadre de ma formation en BTS SIO, j'ai réalisé le
+            déploiement d'une solution GLPI pour une entreprise fictive
+            de 50 collaborateurs.
+        </p>
+        <p>
+            GLPI permet de centraliser les demandes d'assistance,
+            de suivre les incidents et de gérer les interventions
+            du service informatique.
+        </p>
+        <h3>Objectifs</h3>
+        <ul>
+            <li>Installer et configurer un serveur Debian.</li>
+            <li>Déployer Apache, PHP et MariaDB.</li>
+            <li>Installer GLPI et le rendre accessible par son hôte virtuel.</li>
+            <li>Créer une base de données dédiée.</li>
+            <li>Configurer les utilisateurs et leurs profils.</li>
+            <li>Gérer les tickets et suivre leur résolution.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>2. Architecture technique</h2>
+        <div class="card">
+            <h3>Environnement utilisé</h3>
+            <dl>
+                <dt>Système d'exploitation</dt>
+                <dd>Debian (machine virtuelle)</dd>
+                <dt>Serveur Web</dt>
+                <dd>Apache2</dd>
+                <dt>Langage côté serveur</dt>
+                <dd>PHP 8.6.0</dd>
+                <dt>Base de données</dt>
+                <dd>MariaDB 11.8.9</dd>
+                <dt>Application</dt>
+                <dd>GLPI – version à compléter</dd>
+                <dt>Adresse du serveur</dt>
+                <dd>192.168.137.128</dd>
+                <dt>Hôte virtuel</dt>
+                <dd>glpi.localhost</dd>
+            </dl>
+        </div>
+        <h3>Schéma de fonctionnement</h3>
+        <div class="card">
+            <p><strong>Utilisateur</strong></p>
+            <p>↓ Navigateur Web</p>
+            <p><strong>Apache2 – Hôte virtuel GLPI</strong></p>
+            <p>↓</p>
+            <p><strong>PHP</strong> – Exécution de l'application</p>
+            <p>↓</p>
+            <p><strong>MariaDB</strong> – Stockage des données</p>
+        </div>
+    </section>
+
+    <section>
+        <h2>3. Installation des services</h2>
+        <p>Les commandes suivantes permettent de vérifier et de reproduire les principales étapes de préparation du serveur.</p>
+
+        <h3>Mise à jour du système</h3>
+        <pre><code>apt update
+apt upgrade</code></pre>
+
+        <h3>Installation des services</h3>
+        <pre><code>apt install apache2 mariadb-server php libapache2-mod-php php-mysql</code></pre>
+
+        <h3>Démarrage des services</h3>
+        <pre><code>systemctl enable --now apache2
+systemctl enable --now mariadb</code></pre>
+
+        <h3>Vérification des versions</h3>
+        <pre><code>apache2 -v
+php -v
+mariadb --version</code></pre>
+
+        <h3>Vérification des services</h3>
+        <pre><code>systemctl status apache2
+systemctl status mariadb</code></pre>
+    </section>
+
+    <section>
+        <h2>4. Configuration d'Apache</h2>
+        <p>
+            Apache utilise des hôtes virtuels afin de permettre
+            l'accès aux différents sites hébergés sur le serveur.
+        </p>
+        <h3>Emplacements importants</h3>
+        <pre><code>/etc/apache2/sites-available/
+/etc/apache2/sites-enabled/
+/var/www/</code></pre>
+
+        <p>Un hôte virtuel a également été configuré pour le site de test Karim :</p>
+        <pre><code>/etc/apache2/sites-available/karim.conf</code></pre>
+        <p>Il utilise le port 8081 et le répertoire :</p>
+        <pre><code>/var/www/karim</code></pre>
+
+        <h3>Contrôle de la configuration</h3>
+        <pre><code>apache2ctl configtest
+apache2ctl -S</code></pre>
+
+        <p>
+            Le contrôle de configuration permet de vérifier la syntaxe
+            et de consulter les hôtes virtuels reconnus par Apache.
+        </p>
+    </section>
+
+    <section>
+        <h2>5. Installation et configuration de PHP</h2>
+        <p>
+            PHP permet à GLPI d'exécuter son code côté serveur
+            et de communiquer avec la base de données.
+        </p>
+        <h3>Test de PHP</h3>
+        <p>Une page phpinfo() a été utilisée pour vérifier l'environnement PHP.</p>
+        <pre><code>echo '&lt;?php phpinfo(); ?&gt;' &gt; /var/www/karim/info.php</code></pre>
+        <p>Adresse de test :</p>
+        <pre><code>http://192.168.137.128:8081/info.php</code></pre>
+        <p>
+            Après vérification, la page de test doit être supprimée
+            pour éviter d'exposer les informations de configuration.
+        </p>
+        <pre><code>rm /var/www/karim/info.php</code></pre>
+    </section>
+
+    <section>
+        <h2>6. Base de données MariaDB</h2>
+        <p>
+            Une base de données nommée <strong>glpi</strong> a été créée.
+            Un utilisateur dédié a été utilisé pour limiter les droits
+            d'accès à cette base.
+        </p>
+        <h3>Connexion à MariaDB</h3>
+        <pre><code>mariadb</code></pre>
+        <h3>Commandes de contrôle SQL</h3>
+        <pre><code>SHOW DATABASES;
+SELECT User, Host FROM mysql.user;
+SHOW GRANTS FOR 'glpi'@'localhost';</code></pre>
+        <p>
+            L'utilisateur dédié possède uniquement les privilèges
+            nécessaires sur la base GLPI. Il ne bénéficie pas de
+            privilèges administrateur globaux.
+        </p>
+        <p class="muted">
+            Les mots de passe ne sont volontairement pas publiés
+            dans cette documentation.
+        </p>
+    </section>
+
+    <section>
+        <h2>7. Installation et accès à GLPI</h2>
+        <p>
+            GLPI a été installé dans l'environnement Web et associé
+            à son propre hôte virtuel.
+        </p>
+        <div class="card">
+            <dl>
+                <dt>Nom d'accès</dt>
+                <dd>glpi.localhost</dd>
+                <dt>Adresse du serveur</dt>
+                <dd>192.168.137.128</dd>
+                <dt>Configuration Apache</dt>
+                <dd>/etc/apache2/sites-available/</dd>
+                <dt>Répertoire Web</dt>
+                <dd>/var/www/</dd>
+            </dl>
+        </div>
+        <p>
+            La configuration de GLPI a été réalisée à partir de
+            l'interface Web en renseignant les paramètres de connexion
+            à MariaDB.
+        </p>
+        <p class="muted">
+            Le chemin exact du dossier GLPI, le nom du fichier VirtualHost
+            et la version de GLPI sont à compléter après vérification
+            sur le serveur.
+        </p>
+    </section>
+
+    <section>
+        <h2>8. Gestion des utilisateurs et des profils</h2>
+        <p>
+            Sept comptes ont été créés pour représenter les différents
+            collaborateurs du service informatique.
+        </p>
+        <div class="card">
+            <table>
+                <thead>
+                    <tr><th>Utilisateur</th><th>Profil</th><th>Fonction</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Sophie Moreau</td><td>Super-Admin</td><td>Administration</td></tr>
+                    <tr><td>Alice Martin</td><td>Self-Service</td><td>Utilisatrice</td></tr>
+                    <tr><td>Thomas Bernard</td><td>Self-Service</td><td>Utilisateur</td></tr>
+                    <tr><td>Emma Petit</td><td>Self-Service</td><td>Utilisatrice</td></tr>
+                    <tr><td>Lucas Robert</td><td>Hotliner</td><td>Support</td></tr>
+                    <tr><td>Julie Richard</td><td>Technician</td><td>Postes et logiciels</td></tr>
+                    <tr><td>Hugo Durand</td><td>Technician</td><td>Réseaux et serveurs</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>
+            Les anciens comptes utilisateurs non nécessaires ont été
+            retirés de la liste, tandis que le compte système
+            indispensable a été conservé.
+        </p>
+    </section>
+
+    <section>
+        <h2>9. Gestion des tickets</h2>
+        <p>Trois situations ont été traitées dans GLPI :</p>
+        <div class="project-list">
+            <article class="project">
+                <h3>Alice Martin</h3>
+                <span class="tag">Incident</span>
+                <p>Écran noir au démarrage de son ordinateur.</p>
+                <p>Prise en charge par Julie Richard.</p>
+            </article>
+            <article class="project">
+                <h3>Thomas Bernard</h3>
+                <span class="tag">Demande</span>
+                <p>Installation d'un logiciel de gestion de projet.</p>
+                <p>Prise en charge par Julie Richard.</p>
+            </article>
+            <article class="project">
+                <h3>Emma Petit</h3>
+                <span class="tag">Incident</span>
+                <p>Impossible d'accéder au serveur de fichiers.</p>
+                <p>Prise en charge par Hugo Durand.</p>
+            </article>
+        </div>
+        <p>
+            Le Hotliner a qualifié les demandes, répondu aux utilisateurs
+            et affecté les tickets selon les compétences des techniciens.
+            Les interventions et les solutions ont ensuite été documentées
+            dans l'historique des tickets.
+        </p>
+    </section>
+
+    <section>
+        <h2>10. Vérifications et dépannage</h2>
+        <h3>Vérifier Apache et MariaDB</h3>
+        <pre><code>systemctl status apache2
+systemctl status mariadb</code></pre>
+        <h3>Consulter les journaux Apache</h3>
+        <pre><code>ls /var/log/apache2/
+tail -f /var/log/apache2/error.log
+tail -f /var/log/apache2/access.log</code></pre>
+        <h3>Vérifier la configuration Apache</h3>
+        <pre><code>apache2ctl configtest
+apache2ctl -S</code></pre>
+        <h3>Problèmes rencontrés</h3>
+        <div class="card">
+            <h4>Erreur de configuration Apache</h4>
+            <p>Utiliser apache2ctl configtest pour identifier les erreurs de syntaxe avant de redémarrer Apache.</p>
+            <h4>Problème d'accès à GLPI</h4>
+            <p>Vérifier l'hôte virtuel, le répertoire du site et les journaux Apache.</p>
+            <h4>Problème de connexion à MariaDB</h4>
+            <p>Vérifier le nom de la base, l'utilisateur et les privilèges avec SHOW GRANTS.</p>
+        </div>
+    </section>
+
+    <section>
+        <h2>11. Preuves de réalisation</h2>
+        <p>
+            Les captures suivantes permettront de démontrer
+            les différentes étapes de réalisation du projet.
+        </p>
+        <div class="project-list">
+            <article class="project">
+                <h3>Page phpinfo()</h3>
+                <p>Capture de vérification de l'environnement PHP.</p>
+                <p><em>Ajouter ici la capture correspondante.</em></p>
+            </article>
+            <article class="project">
+                <h3>Connexion GLPI</h3>
+                <p>Page de connexion accessible par l'hôte virtuel.</p>
+                <p><em>Ajouter ici la capture correspondante.</em></p>
+            </article>
+            <article class="project">
+                <h3>Utilisateurs et profils</h3>
+                <p>Les sept utilisateurs et leurs profils respectifs.</p>
+                <p><em>Ajouter ici la capture correspondante.</em></p>
+            </article>
+            <article class="project">
+                <h3>Tickets et interventions</h3>
+                <p>Qualification, affectation et traitement des demandes.</p>
+                <p><em>Ajouter ici les captures correspondantes.</em></p>
+            </article>
+        </div>
+    </section>
+
+    <section>
+        <h2>12. Bilan personnel</h2>
+        <p>
+            Ce projet m'a permis de découvrir l'administration d'un
+            serveur Linux et le déploiement d'une application Web.
+            J'ai appris à configurer Apache, PHP et MariaDB, à gérer
+            les permissions d'une base de données et à administrer
+            une solution de gestion des services informatiques.
+        </p>
+        <p>
+            J'ai également travaillé sur la gestion des utilisateurs,
+            la qualification des incidents, la communication avec
+            les demandeurs et le suivi des interventions techniques.
+        </p>
+        <p>
+            La rédaction de cette documentation permet de conserver
+            une trace des opérations réalisées et de faciliter
+            la maintenance ou la réinstallation du serveur.
+        </p>
+    </section>
+
+    <p><a href="index.html" class="button">Retour au portfolio</a></p>
+</main>
+
+<footer>
+    <p>Arthur Ranchin - Portfolio BTS SIO SLAM - 2026-2028</p>
+    <p><a href="index.html">Accueil</a> · <a href="projets.html">Projets</a></p>
+</footer>
+</body>
+</html>
